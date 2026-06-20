@@ -556,6 +556,68 @@ impl StoreKV {
         self.do_write(batch)
     }
 
+    pub fn count_prefix(&self, prefix: &[u8]) -> Result<u32, DBError> {
+        let mut count = 0;
+        let iter = self.database.iterator(rocksdb::IteratorMode::From(
+            prefix,
+            rocksdb::Direction::Forward,
+        ));
+
+        for item in iter {
+            match item {
+                Ok((key, _)) => {
+                    if key.starts_with(prefix) {
+                        count += 1;
+                    } else {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+
+        Ok(count)
+    }
+
+    pub fn count_all_objects(&self) -> Result<u64, DBError> {
+        let prefix = [2u8];
+        self.count_prefix(&prefix).map(|c| c as u64)
+    }
+
+    pub fn get_max_last_ingested(&self) -> Result<Option<u64>, DBError> {
+        let prefix = [0u8];
+        let mut max_ts: Option<u64> = None;
+
+        let iter = self.database.iterator(rocksdb::IteratorMode::From(
+            &prefix,
+            rocksdb::Direction::Forward,
+        ));
+
+        for item in iter {
+            match item {
+                Ok((key, value)) => {
+                    if key.len() == 9 && key[0] == 0 {
+                        let route_bytes = &key[5..9];
+                        let route = LittleEndian::read_u32(route_bytes);
+
+                        if route == 1 {
+                            if let Ok(value_str) = str::from_utf8(&value) {
+                                if let Ok(ts) = value_str.parse::<u64>() {
+                                    max_ts = Some(max_ts.map_or(ts, |cur| cur.max(ts)));
+                                }
+                            }
+                        }
+                    } else if !key.starts_with(&prefix) {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+
+        Ok(max_ts)
+    }
+
     fn flush(&self) -> Result<(), DBError> {
         // Generate flush options
         let mut flush_options = FlushOptions::default();
@@ -670,6 +732,11 @@ impl<'a> StoreKVAction<'a> {
                                 .ok()
                                 .map(StoreMetaValue::IIDIncr)
                                 .or(None),
+                            StoreMetaKey::LastIngested => value
+                                .parse::<u64>()
+                                .ok()
+                                .map(StoreMetaValue::LastIngested)
+                                .or(None),
                         }
                     } else {
                         None
@@ -703,6 +770,7 @@ impl<'a> StoreKVAction<'a> {
 
             let value_string = match value {
                 StoreMetaValue::IIDIncr(iid_incr) => iid_incr.to_string(),
+                StoreMetaValue::LastIngested(timestamp) => timestamp.to_string(),
             };
 
             store
@@ -1189,6 +1257,38 @@ impl<'a> StoreKVAction<'a> {
         } else {
             Err(())
         }
+    }
+
+    pub fn count_objects(&self) -> Result<u32, ()> {
+        if let Some(ref store) = self.store {
+            let prefix_key = StoreKeyerBuilder::oid_to_iid(self.bucket.as_str(), "");
+            let prefix = prefix_key.as_prefix();
+
+            store
+                .count_prefix(&prefix)
+                .map_err(|err| {
+                    tracing::error!("error counting objects: {}", err);
+                })
+        } else {
+            Ok(0)
+        }
+    }
+
+    pub fn get_last_ingested(&self) -> Result<Option<u64>, ()> {
+        match self.get_meta_to_value(StoreMetaKey::LastIngested) {
+            Ok(Some(StoreMetaValue::LastIngested(timestamp))) => Ok(Some(timestamp)),
+            Ok(None) => Ok(None),
+            _ => Err(()),
+        }
+    }
+
+    pub fn set_last_ingested_now(&self) -> Result<(), ()> {
+        let timestamp = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .map_err(|_| ())?;
+
+        self.set_meta_to_value(StoreMetaKey::LastIngested, StoreMetaValue::LastIngested(timestamp))
     }
 
     fn encode_u32(decoded: u32) -> [u8; 4] {

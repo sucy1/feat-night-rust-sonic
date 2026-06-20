@@ -74,7 +74,7 @@ lazy_static! {
     pub static ref COMMANDS_MODE_SEARCH: Vec<&'static str> =
         vec!["QUERY", "SUGGEST", "LIST", "PING", "HELP", "QUIT"];
     pub static ref COMMANDS_MODE_INGEST: Vec<&'static str> = vec![
-        "PUSH", "POP", "COUNT", "FLUSHC", "FLUSHB", "FLUSHO", "PING", "HELP", "QUIT"
+        "PUSH", "POP", "COUNT", "FLUSHC", "FLUSHB", "FLUSHO", "STATUS", "PING", "HELP", "QUIT"
     ];
     pub static ref COMMANDS_MODE_CONTROL: Vec<&'static str> =
         vec!["TRIGGER", "INFO", "PING", "HELP", "QUIT"];
@@ -874,6 +874,29 @@ impl ChannelCommandIngest {
             }
             _ => Err(ChannelCommandError::InvalidFormat(
                 "FLUSHO <collection> <bucket> <object>",
+            )),
+        }
+    }
+
+    pub fn dispatch_status(
+        mut parts: SplitWhitespace,
+        ctx: &ChannelMessageModeIngest,
+    ) -> ChannelResult {
+        match (parts.next(), parts.next(), parts.next()) {
+            (Some(collection), bucket_part, None) => {
+                tracing::debug!(
+                    "dispatching ingest status in collection: {}",
+                    collection
+                );
+
+                let query = Query::status(collection, bucket_part)
+                    .map_err(|()| ChannelCommandError::QueryError)?;
+
+                // Make 'status' query
+                ChannelCommandBase::commit_result_operation(query, ctx.executor)
+            }
+            _ => Err(ChannelCommandError::InvalidFormat(
+                "STATUS <collection> [<bucket>]?",
             )),
         }
     }

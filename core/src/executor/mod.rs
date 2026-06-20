@@ -18,7 +18,10 @@ mod list;
 mod pop;
 mod push;
 mod search;
+mod status;
 mod suggest;
+
+pub use status::StoreStatus;
 
 pub struct Executor {
     pub app_conf: Arc<crate::Config>,

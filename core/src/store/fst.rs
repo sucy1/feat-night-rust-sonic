@@ -95,7 +95,7 @@ pub struct StoreFSTKey {
 pub struct StoreFSTMisc;
 
 #[derive(Copy, Clone)]
-enum StoreFSTPathMode {
+pub enum StoreFSTPathMode {
     Permanent,
     Temporary,
     Backup,
@@ -123,7 +123,7 @@ const WORD_LIMIT_LENGTH: usize = 40;
 const ATOM_HASH_RADIX: usize = 16;
 
 impl StoreFSTPathMode {
-    fn extension(&self) -> &'static str {
+    pub fn extension(&self) -> &'static str {
         match self {
             StoreFSTPathMode::Permanent => ".fst",
             StoreFSTPathMode::Temporary => ".fst.tmp",

@@ -38,6 +38,14 @@ impl StoreOperationDispatch {
             Query::FlushC(store) => executor.flushc(store).map(|count| Some(count.to_string())),
             Query::FlushB(store) => executor.flushb(store).map(|count| Some(count.to_string())),
             Query::FlushO(store) => executor.flusho(store).map(|count| Some(count.to_string())),
+            Query::Status(store) => executor.status(store).map(|status| {
+                Some(format!(
+                    "doc_count({}) store_size_bytes({}) last_ingest_timestamp({})",
+                    status.doc_count,
+                    status.store_size_bytes,
+                    status.last_ingest_timestamp.unwrap_or(0)
+                ))
+            }),
         }
     }
 }

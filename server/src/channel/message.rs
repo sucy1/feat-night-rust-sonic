@@ -193,6 +193,7 @@ impl<'this> ChannelMessageMode for ChannelMessageModeIngest<'this> {
             "FLUSHC" => ChannelCommandIngest::dispatch_flushc,
             "FLUSHB" => ChannelCommandIngest::dispatch_flushb,
             "FLUSHO" => ChannelCommandIngest::dispatch_flusho,
+            "STATUS" => ChannelCommandIngest::dispatch_status,
             "HELP" => ChannelCommandIngest::dispatch_help,
         })
     }

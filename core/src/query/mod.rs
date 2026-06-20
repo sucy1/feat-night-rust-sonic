@@ -39,4 +39,5 @@ pub enum Query<'a> {
     FlushC(StoreItem<'a>),
     FlushB(StoreItem<'a>),
     FlushO(StoreItem<'a>),
+    Status(StoreItem<'a>),
 }

@@ -134,6 +134,8 @@ impl super::Executor {
                                         kv_action.set_iid_to_terms(iid, &remaining_terms_vec)
                                     );
                                 }
+
+                                let _ = kv_action.set_last_ingested_now();
                             }
                         } else {
                             tracing::error!("failed getting iid-to-terms in pop executor");

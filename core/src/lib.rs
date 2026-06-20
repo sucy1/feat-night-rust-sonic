@@ -36,5 +36,5 @@ pub mod store;
 pub mod util;
 
 pub use self::config::Config;
-pub use self::executor::Executor;
+pub use self::executor::{Executor, StoreStatus};
 pub use self::query::Query;

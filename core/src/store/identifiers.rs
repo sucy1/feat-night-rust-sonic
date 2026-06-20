@@ -15,16 +15,19 @@ pub struct StoreTermHash;
 
 pub enum StoreMetaKey {
     IIDIncr,
+    LastIngested,
 }
 
 pub enum StoreMetaValue {
     IIDIncr(StoreObjectIID),
+    LastIngested(u64),
 }
 
 impl StoreMetaKey {
     pub fn as_u32(&self) -> u32 {
         match self {
             StoreMetaKey::IIDIncr => 0,
+            StoreMetaKey::LastIngested => 1,
         }
     }
 }

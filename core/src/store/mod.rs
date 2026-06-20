@@ -14,3 +14,4 @@ pub mod kv;
 pub mod operation;
 
 pub use self::item::*;
+pub use self::keyer::StoreKeyerHasher;

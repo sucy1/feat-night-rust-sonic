@@ -41,10 +41,8 @@ impl super::Executor {
                     tracing::info!("must initialize push executor oid-to-iid and iid-to-oid");
 
                     if let Ok(iid_incr) = kv_action.get_meta_to_value(StoreMetaKey::IIDIncr) {
-                        let iid_incr = if let Some(iid_incr) = iid_incr {
-                            match iid_incr {
-                                StoreMetaValue::IIDIncr(iid_incr) => iid_incr + 1,
-                            }
+                        let iid_incr = if let Some(StoreMetaValue::IIDIncr(iid_incr)) = iid_incr {
+                            iid_incr + 1
                         } else {
                             0
                         };
@@ -159,6 +157,8 @@ impl super::Executor {
 
                         executor_ensure_op!(kv_action.set_iid_to_terms(iid, &collected_iids));
                     }
+
+                    let _ = kv_action.set_last_ingested_now();
 
                     return Ok(());
                 }

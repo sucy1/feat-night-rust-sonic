@@ -156,6 +156,19 @@ impl<'a> Query<'a> {
             _ => Err(()),
         }
     }
+
+    pub fn status(collection: &'a str, bucket: Option<&'a str>) -> Result<Self, ()> {
+        let store_result = if let Some(bucket_inner) = bucket {
+            StoreItemBuilder::from_depth_2(collection, bucket_inner)
+        } else {
+            StoreItemBuilder::from_depth_1(collection)
+        };
+
+        match store_result {
+            Ok(store) => Ok(Query::Status(store)),
+            _ => Err(()),
+        }
+    }
 }
 
 #[cfg(test)]

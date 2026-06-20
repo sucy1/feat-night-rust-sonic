@@ -160,5 +160,19 @@ macro_rules! exec {
             .flusho(crate::common::object_ref!($collection, $bucket, $oid))
             .unwrap()
     }};
+
+    ($executor:ident -> STATUS $collection:tt) => {{
+        $executor.log(format!("STATUS {:?}", $collection));
+        $executor
+            .status(crate::common::collection_ref!($collection))
+            .unwrap()
+    }};
+
+    ($executor:ident -> STATUS $collection:tt $bucket:tt) => {{
+        $executor.log(format!("STATUS {:?} {:?}", $collection, $bucket));
+        $executor
+            .status(crate::common::bucket_ref!($collection, $bucket))
+            .unwrap()
+    }};
 }
 pub(crate) use exec;
